@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Capillary Hydrology Array</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#04100e; --panel:#071c18; --panel2:#0a2621;
+    --line:#123a33; --line-bright:#1c5850;
+    --aqua:#3ee8d5; --aqua-dim:#1a7a70; --aqua-deep:#0c4b45;
+    --bone:#d9efea; --mut:#61897f; --mut2:#456a62;
+    --amber:#ff9a3d; --amber-dim:#8a5220; --red:#ff5a52;
+    --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+    --disp:'Space Grotesk',system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(120% 80% at 20% -10%, #0a2823 0%, transparent 55%),
+      radial-gradient(140% 100% at 100% 120%, #06231f 0%, transparent 50%),
+      var(--bg);
+    color:var(--bone); font-family:var(--mono);
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+    letter-spacing:.02em;
+  }
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 20px 60px;}
+  header{display:flex;justify-content:space-between;align-items:flex-end;
+    gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:16px}
+  .brand .kicker{font-size:10.5px;letter-spacing:.42em;text-transform:uppercase;
+    color:var(--aqua-dim);margin-bottom:9px;display:flex;align-items:center;gap:9px}
+  .kicker::before{content:"";width:22px;height:1px;background:var(--aqua-dim);display:inline-block}
+  .brand h1{font-family:var(--disp);font-weight:600;margin:0;line-height:.98;
+    font-size:clamp(28px,5vw,46px);letter-spacing:-.015em;color:var(--bone)}
+  .brand h1 span{color:var(--aqua)}
+  .brand .sub{color:var(--mut);font-size:12px;margin-top:8px;max-width:44ch;line-height:1.5}
+  .unit-id{text-align:right;font-size:10px;color:var(--mut2);line-height:1.7}
+  .unit-id b{color:var(--mut);font-weight:500}
+  .transport{display:flex;gap:10px;align-items:center;margin:18px 0 20px;flex-wrap:wrap}
+  button{font-family:var(--mono);cursor:pointer;border:1px solid var(--line-bright);
+    background:linear-gradient(var(--panel2),var(--panel));color:var(--bone);
+    padding:11px 18px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    border-radius:3px;transition:.15s;display:inline-flex;align-items:center;gap:9px}
+  button:hover{border-color:var(--aqua-dim);color:var(--aqua)}
+  button:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+  button:disabled{opacity:.35;cursor:not-allowed}
+  .pwr{border-color:var(--aqua-dim)}
+  .pwr.on{background:linear-gradient(#0d3a34,#0a2b27);border-color:var(--aqua);color:var(--aqua);
+    box-shadow:0 0 0 1px var(--aqua-deep),0 0 24px -6px var(--aqua-dim)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--mut2);flex:none;
+    transition:.2s;box-shadow:0 0 0 0 transparent}
+  .pwr.on .dot{background:var(--aqua);box-shadow:0 0 6px 1px var(--aqua)}
+  .toggle{display:flex}
+  .toggle button{border-radius:0;margin-left:-1px;font-size:10.5px;padding:9px 14px}
+  .toggle button:first-child{border-radius:3px 0 0 3px;margin-left:0}
+  .toggle button:last-child{border-radius:0 3px 3px 0}
+  .toggle .sel{background:var(--aqua-deep);border-color:var(--aqua-dim);color:var(--aqua)}
+  .rupture{font-size:11px}
+  .rupture.on{background:linear-gradient(#2a1210,#1e0d0b);border-color:var(--red);color:var(--red);
+    box-shadow:0 0 18px -4px rgba(255,90,82,0.35)}
+  .hint{font-size:11px;color:var(--amber);opacity:0;max-height:0;overflow:hidden;transition:.3s}
+  .hint.show{opacity:1;max-height:40px;margin-bottom:8px}
+  .grid{display:grid;grid-template-columns:1fr 380px;gap:18px;align-items:start}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:16px 18px}
+  .phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .phead h2{font-family:var(--disp);font-weight:500;margin:0;font-size:15px;letter-spacing:.01em}
+  .tag{font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--mut2)}
+  .stage canvas{width:100%;border-radius:4px;display:block}
+  #manifold{height:340px;background:radial-gradient(ellipse at 40% 60%,#091e1a 0%,#04100e 100%);cursor:crosshair}
+  .scopes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .scope-box{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:8px 10px 6px}
+  .scope-box .lbl{display:flex;justify-content:space-between;font-size:9px;color:var(--mut2);
+    letter-spacing:.18em;text-transform:uppercase;margin-bottom:4px}
+  .scope-box canvas{width:100%;height:70px;display:block}
+  .telem{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+  .cell{padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:4px}
+  .cell.hot{border-color:var(--amber-dim)}
+  .cell.crit{border-color:var(--red);animation:critFlash 0.6s infinite alternate}
+  @keyframes critFlash{0%{border-color:var(--red)}100%{border-color:var(--amber-dim)}}
+  .cell .k{font-size:9px;text-transform:uppercase;letter-spacing:.2em;color:var(--mut2);margin-bottom:6px}
+  .cell .v{font-size:22px;font-weight:300;letter-spacing:-.02em;line-height:1;margin-bottom:8px}
+  .cell .v small{font-size:10px;color:var(--mut);margin-left:5px;letter-spacing:.15em}
+  .meter{height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+  .meter i{display:block;height:100%;width:0%;background:var(--aqua-dim);transition:.15s;border-radius:2px}
+  .cell.hot .meter i{background:var(--amber)}
+  .cell.crit .meter i{background:var(--red)}
+  .state-row{grid-column:1/3;display:flex;justify-content:space-between;align-items:center;
+    padding:8px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;
+    font-size:11px;letter-spacing:.12em}
+  .state-row .k{font-size:9px;text-transform:uppercase;letter-spacing:.2em;color:var(--mut2)}
+  .rupt{color:var(--red);font-weight:600}
+  .turb{color:var(--amber)}
+  .ctrls{display:flex;flex-direction:column;gap:14px}
+  .ctrl .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+  .ctrl .name{font-size:12px;letter-spacing:.05em}
+  .ctrl .name b{display:block;font-weight:400;font-size:10px;color:var(--mut2);margin-top:2px;letter-spacing:.04em}
+  .ctrl .read{font-size:11px;color:var(--aqua-dim);letter-spacing:.06em}
+  .cdiv{height:1px;background:var(--line);margin:4px 0 2px}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:3px;
+    background:var(--line);border-radius:2px;outline:none;cursor:pointer}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;
+    background:var(--aqua-dim);border:2px solid var(--panel);border-radius:50%;cursor:pointer;
+    transition:.12s;margin-top:0}
+  input[type="range"]::-moz-range-thumb{width:14px;height:14px;background:var(--aqua-dim);
+    border:2px solid var(--panel);border-radius:50%;cursor:pointer}
+  input[type="range"]:hover::-webkit-slider-thumb{background:var(--aqua);box-shadow:0 0 10px var(--aqua-dim)}
+  input[type="range"]:focus-visible{outline:2px solid var(--aqua);outline-offset:3px;border-radius:2px}
+  footer{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);
+    font-size:10px;color:var(--mut2);line-height:1.8;letter-spacing:.03em}
+  footer b{color:var(--mut);font-weight:500}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="kicker">Generative Audio Engine</div>
+      <h1>Capillary <span>Hydrology</span> Array</h1>
+      <p class="sub">Viscous fluid driven through a pressurized 8×8 capillary manifold.
+        Thermal friction becomes signal; back-pressure, cavitation, and calcification do the rest.</p>
+    </div>
+    <div class="unit-id">
+      <div><b>MODEL</b> CHA-8×8 MESH</div>
+      <div><b>DSP</b> 2D WAVEGUIDE</div>
+      <div><b>FS</b> <span id="fsRead">—</span></div>
+      <div><b>LOAD</b> <span id="loadRead">IDLE</span></div>
+    </div>
+  </header>
+  <div class="transport">
+    <button id="power" class="pwr"><span class="dot"></span><span id="powerLbl">Prime pump</span></button>
+    <div class="toggle" role="group" aria-label="Automatic pressure regulator">
+      <button id="agcOn" class="sel">AGC On</button>
+      <button id="agcOff">AGC Off</button>
+    </div>
+    <button id="rupture" class="rupture" disabled>⚡ Force rupture</button>
+  </div>
+  <div id="hint" class="hint">Audio is held until you prime the pump — browsers require a tap to start sound.</div>
+  <div class="grid">
+    <div class="panel">
+      <div class="phead"><h2>Directional Manifold</h2><span class="tag">click strike · alt-click seal</span></div>
+      <div class="stage">
+        <canvas id="manifold" width="720" height="440"></canvas>
+        <div class="scopes">
+          <div class="scope-box">
+            <div class="lbl"><span>Pressure Waveform</span><span>±</span></div>
+            <canvas id="scope" width="360" height="90"></canvas>
+          </div>
+          <div class="scope-box">
+            <div class="lbl"><span>Spectral Density</span><span>0–Fs/2</span></div>
+            <canvas id="spectrum" width="360" height="90"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="panel" style="margin-bottom:18px">
+        <div class="phead"><h2>Telemetry</h2><span class="tag" id="clock">t+00:00</span></div>
+        <div class="telem">
+          <div class="cell" id="psiCell">
+            <div class="k">Loop Pressure</div>
+            <div class="v"><span id="psiVal">0</span><small>PSI</small></div>
+            <div class="meter"><i id="psiBar"></i></div>
+          </div>
+          <div class="cell">
+            <div class="k">Output Level</div>
+            <div class="v"><span id="rmsVal">-∞</span><small>dB</small></div>
+            <div class="meter"><i id="rmsBar"></i></div>
+          </div>
+          <div class="cell">
+            <div class="k">Viscosity</div>
+            <div class="v"><span id="cpVal">—</span><small>cP</small></div>
+            <div class="meter"><i id="cpBar"></i></div>
+          </div>
+          <div class="cell" id="calCell">
+            <div class="k">Calcification</div>
+            <div class="v"><span id="calVal">0.0</span><small>%Δ</small></div>
+            <div class="meter"><i id="calBar"></i></div>
+          </div>
+          <div class="state-row">
+            <span class="k">Flow Regime</span>
+            <span id="flowState">— idle —</span>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="phead"><h2>Control Manifold</h2><span class="tag">14 axes</span></div>
+        <div class="ctrls" id="ctrls"></div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <b>Signal</b> thermal friction + stochastic micro-bursts · <b>Matrix</b> 8×8 decimated waveguide mesh with sealable junctions ·
+    <b>Filter</b> per-junction viscosity LP · <b>Shaper</b> cavitation collapse + wavefold ·
+    <b>Delay</b> recirculating echo → mesh feedback · <b>Formant</b> dual-bandpass vowel sweep ·
+    <b>AGC</b> integrating pump (hunts toward turbulence) · <b>Chaos</b> per-junction diameter drift.
+    Output is soft-limited — but use moderate volume and headphones with care.
+  </footer>
+</div>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+// ================================================================
+// DSP ENGINE — decimated 2D waveguide mesh + delay + formants
+// ================================================================
+function createDSP(sRate){
+  var N=64,W=8,DECIM=16;
+  var dsp={
+    N:N,W:W,DECIM:DECIM,sampleRate:sRate,
+    inL:new Float32Array(N),inR:new Float32Array(N),
+    inU:new Float32Array(N),inD:new Float32Array(N),
+    nInL:new Float32Array(N),nInR:new Float32Array(N),
+    nInU:new Float32Array(N),nInD:new Float32Array(N),
+    lp:new Float32Array(N),mag:new Float32Array(N),
+    cal:new Float32Array(N),back:new Float32Array(N),
+    sealed:new Uint8Array(N),   // 1 = sealed junction
+    impulse:new Float32Array(N), // one-shot strike impulses
+    wl:new Float32Array(N),wr:new Float32Array(N),
+    // user params
+    viscosity:0.5,backP:0.35,basePSI:0.30,
+    autoAmt:0.6,autoOn:1,cavThresh:0.04,cavInt:0.35,
+    calRate:0.4,resonance:0.7,masterGain:0.55,running:1,
+    burstRate:0.3,
+    delayTime:0.35,delayFB:0.4,
+    formantMix:0.3,formantRate:0.2,
+    // internal mesh
+    thermal:0.008,injBase:0.06,
+    fwd:0.997,vgain:0.988,asym:0.05,
+    sat:1.8,isat:1/1.8,outScale:2.2,
+    target:0.14,pump:0.0,rms:0.0,drive:0.0,
+    bck:0.85,jl:0.992,jlEff:0.992,wall:-0.975,
+    env:0.0,cavPhase:0.0,
+    dcx:0,dcy:0,dcx2:0,dcy2:0,
+    tick:0,meshTick:0,rupture:0,lfo:0,lpA:0.465,
+    prevL:0,prevR:0,curL:0,curR:0,
+    sm1L:0,sm2L:0,sm1R:0,sm2R:0,
+    // delay line
+    delayBuf:new Float32Array(Math.ceil(sRate)),
+    delayLen:Math.ceil(sRate),
+    delayPos:0,
+    delayReturn:0,
+    // formant filters (2 bandpass × stereo = 4 filter states)
+    f1Lx1:0,f1Lx2:0,f1Ly1:0,f1Ly2:0,
+    f1Rx1:0,f1Rx2:0,f1Ry1:0,f1Ry2:0,
+    f2Lx1:0,f2Lx2:0,f2Ly1:0,f2Ly2:0,
+    f2Rx1:0,f2Rx2:0,f2Ry1:0,f2Ry2:0,
+    f1b0:0,f1b2:0,f1a1:0,f1a2:0,
+    f2b0:0,f2b2:0,f2a1:0,f2a2:0,
+    formantLfo:0
+  };
+  for(var i=0;i<N;i++){
+    dsp.cal[i]=1.0;
+    var t=(i&7)/7;
+    dsp.wl[i]=Math.cos(t*Math.PI*0.5);
+    dsp.wr[i]=Math.sin(t*Math.PI*0.5);
+  }
+
+  dsp.recompute=function(){
+    this.lpA=Math.min(0.94,this.viscosity*0.93);
+    this.jl=0.984+this.resonance*0.015;
+    this.wall=-(0.94+this.resonance*0.055);
+  };
+
+  dsp.computeBP=function(fc,Q){
+    var w0=2*Math.PI*fc/this.sampleRate;
+    var s=Math.sin(w0),c=Math.cos(w0),alpha=s/(2*Q),a0=1+alpha;
+    return {b0:alpha/a0,b2:-alpha/a0,a1:-2*c/a0,a2:(1-alpha)/a0};
+  };
+
+  dsp.updateFormantCoefs=function(){
+    var pos=0.5+0.5*Math.sin(this.formantLfo);
+    var freq1=300+pos*430, freq2=870+pos*220;
+    var c1=this.computeBP(freq1,7);
+    this.f1b0=c1.b0;this.f1b2=c1.b2;this.f1a1=c1.a1;this.f1a2=c1.a2;
+    var c2=this.computeBP(freq2,7);
+    this.f2b0=c2.b0;this.f2b2=c2.b2;this.f2a1=c2.a1;this.f2a2=c2.a2;
+  };
+
+  dsp.updateSlow=function(){
+    var err=this.target-this.rms;
+    if(this.autoOn){this.pump+=err*0.18;if(this.pump>1)this.pump=1;if(this.pump<0)this.pump=0;}
+    else{this.pump*=0.98;}
+    var d=this.basePSI+(this.autoOn?this.pump*this.autoAmt:0);
+    if(this.rupture>0)d+=0.5;if(d>1.3)d=1.3;this.drive=d;
+    this.jlEff=Math.min(0.9995,this.jl+d*0.004);
+    this.bck=0.80+this.backP*d*0.18;if(this.bck>0.985)this.bck=0.985;
+    var r=this.calRate*0.0022;
+    for(var i=0;i<this.N;i++){
+      this.cal[i]+=(Math.random()-0.5)*r;
+      if(this.cal[i]>1.0)this.cal[i]=1.0;if(this.cal[i]<0.982)this.cal[i]=0.982;
+    }
+  };
+
+  dsp.fold=function(x){x=(((x+1)%4)+4)%4;return x<2?x-1:3-x;};
+
+  dsp.meshStep=function(){
+    var N=this.N,sat=this.sat,isat=this.isat;
+    var jlEff=this.jlEff,drive=this.drive;
+    var injScale=this.thermal+this.injBase*drive+(this.rupture>0?0.06:0);
+    var fwd=this.fwd+0.004*Math.sin(this.lfo);
+    var bck=this.bck,vg=this.vgain,wall=this.wall,a=this.lpA,asym=this.asym;
+    this.nInL.fill(0);this.nInR.fill(0);this.nInU.fill(0);this.nInD.fill(0);
+    // inject thermal noise at inlet + delay return feedback spread across inlet
+    var delRet=this.delayReturn*0.125;
+    for(var row=0;row<8;row++){
+      this.inL[row*8]+=injScale*(Math.random()*2-1)+delRet;
+    }
+    // micro-bursts (stochastic impulses at random junctions)
+    if(this.burstRate>0){
+      var burstProb=this.burstRate*0.02;
+      if(Math.random()<burstProb){
+        var tgt=(Math.random()*64)|0;
+        if(!this.sealed[tgt]){
+          this.inL[tgt]+=0.35*(Math.random()*2-1);
+        }
+      }
+    }
+    // consume one-shot strike impulses
+    for(var i=0;i<N;i++){
+      if(this.impulse[i]!==0){
+        this.inL[i]+=this.impulse[i];
+        this.impulse[i]=0;
+      }
+    }
+    var accL=0,accR=0;
+    for(var i=0;i<N;i++){
+      if(this.sealed[i]){
+        // sealed junction: near-zero output, acts as dead spot
+        this.lp[i]*=0.9;
+        this.mag[i]*=0.95;
+        this.back[i]*=0.95;
+        continue;
+      }
+      var v=0.5*(this.inL[i]+this.inR[i]+this.inU[i]+this.inD[i]);
+      var y=this.lp[i]+(1-a)*(v-this.lp[i]);this.lp[i]=y;
+      var vf=Math.tanh(y*sat)*isat;
+      vf=vf-asym*vf*vf;
+      var vJ=vf*jlEff*this.cal[i];
+      var oL=vJ-this.inL[i],oR=vJ-this.inR[i];
+      var oU=vJ-this.inU[i],oD=vJ-this.inD[i];
+      var col=i&7,rw=i>>3;
+      if(col<7)this.nInL[i+1]+=oR*fwd;else this.nInR[i]+=oR*wall;
+      if(col>0)this.nInR[i-1]+=oL*bck;else this.nInL[i]+=oL*wall;
+      if(rw<7)this.nInU[i+8]+=oD*vg;else this.nInD[i]+=oD*wall;
+      if(rw>0)this.nInD[i-8]+=oU*vg;else this.nInU[i]+=oU*wall;
+      this.back[i]=this.back[i]*0.99+Math.abs(oL-oR)*0.01;
+      this.mag[i]=this.mag[i]*0.92+Math.abs(vf)*0.08;
+      accL+=vf*this.wl[i];accR+=vf*this.wr[i];
+    }
+    var t;
+    t=this.inL;this.inL=this.nInL;this.nInL=t;
+    t=this.inR;this.inR=this.nInR;this.nInR=t;
+    t=this.inU;this.inU=this.nInU;this.nInU=t;
+    t=this.inD;this.inD=this.nInD;this.nInD=t;
+    this.prevL=this.curL;this.prevR=this.curR;
+    this.curL=accL*this.outScale;this.curR=accR*this.outScale;
+  };
+
+  dsp.process=function(outL,outR){
+    var n=outL.length,DECIM=this.DECIM;
+    if(!this.running){for(var s=0;s<n;s++){outL[s]=0;outR[s]=0;}return;}
+    var smA=0.12;
+    for(var s=0;s<n;s++){
+      if((this.tick&1023)===0)this.updateSlow();
+      if(this.rupture>0&&this.rupture<999999990)this.rupture--;
+      this.lfo+=0.00002;
+      // mesh decimation
+      if((this.tick%DECIM)===0){
+        this.meshStep();
+        this.meshTick++;
+      }
+      this.tick++;
+      // interpolate
+      var frac=(this.tick%DECIM)/DECIM;
+      var rawL=this.prevL+(this.curL-this.prevL)*frac;
+      var rawR=this.prevR+(this.curR-this.prevR)*frac;
+      // smooth
+      this.sm1L+=(rawL-this.sm1L)*smA;this.sm2L+=(this.sm1L-this.sm2L)*smA;
+      this.sm1R+=(rawR-this.sm1R)*smA;this.sm2R+=(this.sm1R-this.sm2R)*smA;
+      var xL=this.sm2L,xR=this.sm2R;
+      // DC block
+      var hpL=xL-this.dcx+0.9975*this.dcy;this.dcx=xL;this.dcy=hpL;
+      var hpR=xR-this.dcx2+0.9975*this.dcy2;this.dcx2=xR;this.dcy2=hpR;
+      xL=hpL;xR=hpR;
+      var mono=0.5*(xL+xR);
+      this.env+=(Math.abs(mono)-this.env)*0.004;
+      // cavitation
+      if(this.env<this.cavThresh){
+        var collapse=(this.cavThresh-this.env)/this.cavThresh;
+        this.cavPhase+=0.55+0.45*Math.random();
+        var spike=Math.sin(this.cavPhase)*collapse*collapse*this.cavInt*0.5;
+        xL+=spike;xR+=spike*0.92;
+      }
+      var foldAmt=1+this.cavInt*0.3;
+      xL=this.fold(xL*foldAmt);
+      xR=this.fold(xR*foldAmt);
+
+      // === DELAY with mesh feedback ===
+      var delaySamps=Math.round(this.delayTime*this.sampleRate);
+      if(delaySamps<1)delaySamps=1;
+      if(delaySamps>=this.delayLen)delaySamps=this.delayLen-1;
+      var readPos=(this.delayPos-delaySamps+this.delayLen)%this.delayLen;
+      var delayed=this.delayBuf[readPos];
+      var monoNow=0.5*(xL+xR);
+      this.delayBuf[this.delayPos]=Math.tanh(monoNow+delayed*this.delayFB);
+      this.delayPos=(this.delayPos+1)%this.delayLen;
+      // mix delayed signal (stereo spread with slight offset)
+      xL+=delayed*0.45;
+      xR+=delayed*0.55;
+      // feed back into mesh on next tick
+      this.delayReturn=delayed*this.delayFB*0.15;
+
+      // === FORMANT RESONATOR (dual bandpass) ===
+      this.formantLfo+=this.formantRate*0.000025;
+      if((this.tick&255)===0)this.updateFormantCoefs();
+      if(this.formantMix>0.005){
+        // filter 1 L
+        var y1L=this.f1b0*xL+this.f1b2*this.f1Lx2-this.f1a1*this.f1Ly1-this.f1a2*this.f1Ly2;
+        this.f1Lx2=this.f1Lx1;this.f1Lx1=xL;this.f1Ly2=this.f1Ly1;this.f1Ly1=y1L;
+        // filter 1 R
+        var y1R=this.f1b0*xR+this.f1b2*this.f1Rx2-this.f1a1*this.f1Ry1-this.f1a2*this.f1Ry2;
+        this.f1Rx2=this.f1Rx1;this.f1Rx1=xR;this.f1Ry2=this.f1Ry1;this.f1Ry1=y1R;
+        // filter 2 L
+        var y2L=this.f2b0*xL+this.f2b2*this.f2Lx2-this.f2a1*this.f2Ly1-this.f2a2*this.f2Ly2;
+        this.f2Lx2=this.f2Lx1;this.f2Lx1=xL;this.f2Ly2=this.f2Ly1;this.f2Ly1=y2L;
+        // filter 2 R
+        var y2R=this.f2b0*xR+this.f2b2*this.f2Rx2-this.f2a1*this.f2Ry1-this.f2a2*this.f2Ry2;
+        this.f2Rx2=this.f2Rx1;this.f2Rx1=xR;this.f2Ry2=this.f2Ry1;this.f2Ry1=y2R;
+        var fL=(y1L+y2L)*1.8, fR=(y1R+y2R)*1.8;
+        var m=this.formantMix;
+        xL=xL*(1-m)+fL*m;
+        xR=xR*(1-m)+fR*m;
+      }
+
+      outL[s]=Math.tanh(xL*1.1)*this.masterGain;
+      outR[s]=Math.tanh(xR*1.1)*this.masterGain;
+      // measure RMS post-delay so AGC sees actual output level
+      var postMono=0.5*(xL+xR);
+      this.rms+=(Math.abs(postMono)-this.rms)*0.001;
+    }
+  };
+
+  dsp.recompute();
+  dsp.updateFormantCoefs();
+  return dsp;
+}
+
+// ---- control definitions ----
+var CONTROLS=[
+  {p:'viscosity',name:'Viscosity',sub:'thickens sub / opens highs',min:0,max:1,step:0.001,val:0.5,
+    fmt:function(v){return Math.round(1+v*v*3000)+' cP';}},
+  {p:'resonance',name:'Resonance',sub:'pipe feedback \xb7 drone length',min:0,max:1,step:0.001,val:0.7,
+    fmt:function(v){return(v*100|0)+'%';}},
+  {p:'backP',name:'Back-Pressure',sub:'reverse-bleed into upstream nodes',min:0,max:1,step:0.001,val:0.35,
+    fmt:function(v){return(v*100|0)+'%';}},
+  {p:'basePSI',name:'Base Pressure',sub:'manual pump floor',min:0,max:1,step:0.001,val:0.30,
+    fmt:function(v){return(v*230|0)+' PSI';}},
+  {p:'autoAmt',name:'Pump Hunting',sub:'AGC equilibrium depth',min:0,max:1,step:0.001,val:0.6,
+    fmt:function(v){return(v*100|0)+'%';}},
+  {g:'div'},
+  {p:'cavThresh',name:'Cavitation Onset',sub:'vapor forms as signal \u2192 0',min:0.01,max:0.3,step:0.001,val:0.04,
+    fmt:function(v){return v.toFixed(3);}},
+  {p:'cavInt',name:'Cavitation Force',sub:'collapse spikes + wavefold',min:0,max:1,step:0.001,val:0.35,
+    fmt:function(v){return(v*100|0)+'%';}},
+  {p:'calRate',name:'Calcification',sub:'diameter drift \xb7 beating',min:0,max:1,step:0.001,val:0.4,
+    fmt:function(v){return(v*100|0)+'%';}},
+  {p:'burstRate',name:'Micro-Bursts',sub:'stochastic junction impulses',min:0,max:1,step:0.001,val:0.3,
+    fmt:function(v){return v<0.01?'off':(v*100|0)+'%';}},
+  {g:'div'},
+  {p:'delayTime',name:'Delay Time',sub:'echo path length',min:0.05,max:0.8,step:0.001,val:0.35,
+    fmt:function(v){return Math.round(v*1000)+' ms';}},
+  {p:'delayFB',name:'Delay Feedback',sub:'echo \u2192 mesh recirculation',min:0,max:0.9,step:0.001,val:0.4,
+    fmt:function(v){return(v*100|0)+'%';}},
+  {g:'div'},
+  {p:'formantMix',name:'Formant Shape',sub:'vowel resonance depth',min:0,max:1,step:0.001,val:0.3,
+    fmt:function(v){return v<0.01?'off':(v*100|0)+'%';}},
+  {p:'formantRate',name:'Formant LFO',sub:'vowel sweep ah \u2194 oo',min:0,max:1,step:0.001,val:0.2,
+    fmt:function(v){return v<0.01?'still':(v*100|0)+'%';}},
+  {g:'div'},
+  {p:'masterGain',name:'Master Level',sub:'output trim',min:0,max:1,step:0.001,val:0.55,
+    fmt:function(v){var db=20*Math.log10(v+1e-4);return(db<=-40?'-\u221E':db.toFixed(1))+' dB';}}
+];
+
+var ctx=null,scriptNode=null,dsp=null,analyser=null,started=false,powered=false;
+var timeBuf=null,freqBuf=null;
+var params={};
+CONTROLS.forEach(function(c){if(c.p)params[c.p]=c.val;});
+params.autoOn=1;
+var viz={mag:new Float32Array(64),back:new Float32Array(64),cal:new Float32Array(64).fill(1),
+  sealed:new Uint8Array(64),rms:0,drive:0,pump:0,bck:0.6,env:0};
+
+// ---- build controls UI ----
+var ctrlsEl=$('ctrls');
+CONTROLS.forEach(function(c){
+  if(c.g==='div'){var d=document.createElement('div');d.className='cdiv';ctrlsEl.appendChild(d);return;}
+  var row=document.createElement('div');row.className='ctrl';
+  row.innerHTML=
+    '<div class="top"><div class="name">'+c.name+'<b>'+c.sub+'</b></div>'+
+    '<div class="read" id="rd_'+c.p+'"></div></div>'+
+    '<input type="range" id="in_'+c.p+'" min="'+c.min+'" max="'+c.max+'" step="'+c.step+'" '+
+    'value="'+c.val+'" aria-label="'+c.name+'">';
+  ctrlsEl.appendChild(row);
+  var inp=row.querySelector('input'),rd=row.querySelector('.read');
+  var render=function(){rd.textContent=c.fmt(parseFloat(inp.value));};
+  render();
+  inp.addEventListener('input',function(){
+    var val=parseFloat(inp.value);params[c.p]=val;render();
+    if(dsp){dsp[c.p]=val;dsp.recompute();}
+  });
+});
+
+// ---- audio boot ----
+function boot(){
+  ctx=new(window.AudioContext||window.webkitAudioContext)();
+  dsp=createDSP(ctx.sampleRate);
+  CONTROLS.forEach(function(c){if(c.p)dsp[c.p]=params[c.p];});
+  dsp.autoOn=params.autoOn;dsp.recompute();dsp.updateFormantCoefs();
+  scriptNode=ctx.createScriptProcessor(2048,0,2);
+  scriptNode.onaudioprocess=function(e){
+    var oL=e.outputBuffer.getChannelData(0),oR=e.outputBuffer.getChannelData(1);
+    dsp.process(oL,oR);
+    viz.mag=new Float32Array(dsp.mag);viz.back=new Float32Array(dsp.back);
+    viz.cal=new Float32Array(dsp.cal);viz.sealed=new Uint8Array(dsp.sealed);
+    viz.rms=dsp.rms;viz.drive=dsp.drive;viz.pump=dsp.pump;viz.bck=dsp.bck;viz.env=dsp.env;
+  };
+  analyser=ctx.createAnalyser();
+  analyser.fftSize=2048;analyser.smoothingTimeConstant=0.72;
+  timeBuf=new Float32Array(analyser.fftSize);
+  freqBuf=new Uint8Array(analyser.frequencyBinCount);
+  scriptNode.connect(analyser);analyser.connect(ctx.destination);
+  $('fsRead').textContent=(ctx.sampleRate/1000).toFixed(1)+' kHz';
+  started=true;startClock();
+}
+
+// ---- power button ----
+var power=$('power'),powerLbl=$('powerLbl'),hint=$('hint');
+power.addEventListener('click',function(){
+  if(!started){try{boot();}catch(err){hint.textContent='Audio engine failed: '+err.message;hint.classList.add('show');return;}}
+  if(ctx.state==='suspended')ctx.resume();
+  powered=!powered;
+  if(powered){dsp.running=1;power.classList.add('on');powerLbl.textContent='Depressurize';
+    $('rupture').disabled=false;$('loadRead').textContent='ACTIVE';hint.classList.remove('show');
+  }else{dsp.running=0;power.classList.remove('on');powerLbl.textContent='Prime pump';
+    $('rupture').disabled=true;$('loadRead').textContent='IDLE';}
+});
+
+// ---- AGC toggle ----
+$('agcOn').addEventListener('click',function(){setAgc(1);});
+$('agcOff').addEventListener('click',function(){setAgc(0);});
+function setAgc(on){params.autoOn=on;
+  $('agcOn').classList.toggle('sel',!!on);$('agcOff').classList.toggle('sel',!on);
+  if(dsp)dsp.autoOn=on;}
+
+// ---- rupture toggle (sustained) ----
+var ruptureOn=false;
+$('rupture').addEventListener('click',function(){
+  if(!dsp)return;
+  ruptureOn=!ruptureOn;
+  $('rupture').classList.toggle('on',ruptureOn);
+  if(ruptureOn){dsp.rupture=999999999;dsp.pump=1.0;}
+  else{dsp.rupture=0;}
+});
+
+// ---- manifold click: strike / seal ----
+var mani=$('manifold');
+function getJunctionAt(e){
+  var rect=mani.getBoundingClientRect();
+  var dpr=Math.min(devicePixelRatio||1,2);
+  var mx=(e.clientX-rect.left)*dpr,my=(e.clientY-rect.top)*dpr;
+  var W=mani.width,H=mani.height;
+  var pad=Math.round(28*dpr);
+  var gw=W-pad*2,gh=H-pad*2;
+  var step=Math.min(gw/7,gh/7);
+  var ox=(W-step*7)/2,oy=(H-step*7)/2;
+  var rmax=Math.min(step*0.42,26*dpr);
+  var bestI=-1,bestD=Infinity;
+  for(var i=0;i<64;i++){
+    var col=i&7,row=i>>3;
+    var jx=ox+col*step,jy=oy+row*step;
+    var dx=mx-jx,dy=my-jy,d2=dx*dx+dy*dy;
+    if(d2<bestD){bestD=d2;bestI=i;}
+  }
+  if(bestD>rmax*rmax*6)return -1;
+  return bestI;
+}
+mani.addEventListener('click',function(e){
+  if(!dsp||!powered)return;
+  var idx=getJunctionAt(e);
+  if(idx<0)return;
+  if(e.altKey){
+    dsp.sealed[idx]=dsp.sealed[idx]?0:1;
+  }else{
+    dsp.impulse[idx]=0.4*(Math.random()>0.5?1:-1);
+  }
+});
+
+// ---- clock ----
+var t0=0;
+function startClock(){t0=performance.now();}
+function fmtClock(){if(!powered)return 't+00:00';
+  var s=Math.floor((performance.now()-t0)/1000);
+  return 't+'+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+
+// =================== VISUALIZATION ===================
+var mctx=mani.getContext('2d');
+var scope=$('scope'),sctx=scope.getContext('2d');
+var spec=$('spectrum'),spctx=spec.getContext('2d');
+
+function fitCanvas(cv){
+  var r=cv.getBoundingClientRect();var dpr=Math.min(devicePixelRatio||1,2);
+  if(cv.width!==Math.round(r.width*dpr)||cv.height!==Math.round(r.height*dpr)){
+    cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);}
+  return dpr;
+}
+
+function drawManifold(){
+  var dpr=fitCanvas(mani);
+  var W=mani.width,H=mani.height;
+  mctx.clearRect(0,0,W,H);
+  var pad=Math.round(28*dpr);
+  var gw=W-pad*2,gh=H-pad*2;
+  var step=Math.min(gw/7,gh/7);
+  var ox=(W-step*7)/2,oy=(H-step*7)/2;
+  var rmax=Math.min(step*0.42,26*dpr);
+  mctx.lineWidth=1*dpr;
+  for(var r=0;r<8;r++){
+    var y=oy+r*step;
+    mctx.strokeStyle='rgba(28,90,80,0.28)';
+    mctx.beginPath();mctx.moveTo(ox-14*dpr,y);mctx.lineTo(ox+step*7+14*dpr,y);mctx.stroke();
+  }
+  var cavGlobal=powered&&viz.env<params.cavThresh;
+  for(var i=0;i<64;i++){
+    var col=i&7,row=i>>3;
+    var x=ox+col*step,y=oy+row*step;
+    var m=Math.min(1,viz.mag[i]*2.4);
+    var b=Math.min(1,viz.back[i]*3.2);
+    var cal=(1-viz.cal[i])/0.018;
+    var isSealed=viz.sealed[i];
+    // connective line
+    if(col<7){
+      var flow=0.15+0.85*m;
+      mctx.strokeStyle='rgba(62,232,212,'+(0.06+0.20*flow).toFixed(3)+')';
+      mctx.lineWidth=(0.6+1.8*flow)*dpr;
+      mctx.beginPath();mctx.moveTo(x+rmax*0.8,y);mctx.lineTo(x+step-rmax*0.8,y);mctx.stroke();
+    }
+    // back-pressure arrow
+    if(col>0&&b>0.12){
+      mctx.strokeStyle='rgba(255,154,61,'+(0.10+0.5*b).toFixed(3)+')';
+      mctx.lineWidth=1.2*dpr;
+      var my2=y-4*dpr;
+      mctx.beginPath();mctx.moveTo(x-step*0.55,my2);mctx.lineTo(x-step*0.2,my2);mctx.stroke();
+      mctx.beginPath();
+      mctx.moveTo(x-step*0.55,my2);mctx.lineTo(x-step*0.55+4*dpr,my2-3*dpr);
+      mctx.lineTo(x-step*0.55+4*dpr,my2+3*dpr);mctx.closePath();
+      mctx.fillStyle='rgba(255,154,61,'+(0.2+0.55*b).toFixed(3)+')';mctx.fill();
+    }
+    var rad=rmax*(0.55+0.45*(1-cal*0.6));
+    if(isSealed){
+      // sealed: dim ring + X
+      mctx.beginPath();mctx.arc(x,y,rad,0,7);
+      mctx.fillStyle='rgba(6,26,22,0.95)';mctx.fill();
+      mctx.lineWidth=1.5*dpr;
+      mctx.strokeStyle='rgba(255,90,82,0.4)';mctx.stroke();
+      var xr=rad*0.5;
+      mctx.beginPath();mctx.moveTo(x-xr,y-xr);mctx.lineTo(x+xr,y+xr);
+      mctx.moveTo(x+xr,y-xr);mctx.lineTo(x-xr,y+xr);
+      mctx.strokeStyle='rgba(255,90,82,0.7)';mctx.lineWidth=1.5*dpr;mctx.stroke();
+    }else{
+      // normal: glow + ring + core
+      var g=mctx.createRadialGradient(x,y,0,x,y,rad*2.2);
+      var cr=62,cg2=232,cb=212;
+      if(cavGlobal&&m>0.25){cr=255;cg2=154;cb=61;}
+      g.addColorStop(0,'rgba('+cr+','+cg2+','+cb+','+(0.05+0.8*m).toFixed(3)+')');
+      g.addColorStop(1,'rgba('+cr+','+cg2+','+cb+',0)');
+      mctx.fillStyle=g;
+      mctx.beginPath();mctx.arc(x,y,rad*2.2,0,7);mctx.fill();
+      mctx.beginPath();mctx.arc(x,y,rad,0,7);
+      mctx.fillStyle='rgba(6,26,22,0.9)';mctx.fill();
+      mctx.lineWidth=1.2*dpr;
+      mctx.strokeStyle='rgba('+cr+','+cg2+','+cb+','+(0.25+0.6*m).toFixed(3)+')';mctx.stroke();
+      mctx.beginPath();mctx.arc(x,y,rad*0.34*(0.6+m),0,7);
+      mctx.fillStyle='rgba('+cr+','+cg2+','+cb+','+(0.35+0.6*m).toFixed(3)+')';mctx.fill();
+    }
+  }
+  mctx.fillStyle='rgba(97,137,127,0.75)';
+  mctx.font=(10*dpr)+'px IBM Plex Mono, monospace';
+  mctx.textAlign='center';
+  mctx.fillText('INLET',ox-2*dpr,oy-14*dpr);
+  mctx.fillText('OUTLET',ox+step*7+2*dpr,oy-14*dpr);
+  mctx.textAlign='start';
+}
+
+function drawScope(){
+  var dpr=fitCanvas(scope);
+  var W=scope.width,H=scope.height;sctx.clearRect(0,0,W,H);
+  sctx.strokeStyle='rgba(28,90,80,0.35)';sctx.lineWidth=1;
+  sctx.beginPath();sctx.moveTo(0,H/2);sctx.lineTo(W,H/2);sctx.stroke();
+  if(!analyser||!powered)return;
+  analyser.getFloatTimeDomainData(timeBuf);
+  sctx.strokeStyle='rgba(62,232,212,0.9)';sctx.lineWidth=1.4*dpr;
+  sctx.beginPath();
+  var N=timeBuf.length;
+  for(var i=0;i<W;i++){var idx=(i/W*N)|0;var v=timeBuf[idx];
+    var y=H/2-v*H*0.46;
+    if(i===0)sctx.moveTo(i,y);else sctx.lineTo(i,y);}
+  sctx.stroke();
+}
+
+function drawSpectrum(){
+  var dpr=fitCanvas(spec);
+  var W=spec.width,H=spec.height;spctx.clearRect(0,0,W,H);
+  if(!analyser||!powered)return;
+  analyser.getByteFrequencyData(freqBuf);
+  var bins=freqBuf.length;
+  var bars=64,bw=W/bars;
+  for(var i=0;i<bars;i++){
+    var f0=Math.pow(i/bars,1.7);var idx=Math.min(bins-1,(f0*bins*0.6)|0);
+    var val=freqBuf[idx]/255;var h=val*H;
+    var hot=viz.env<params.cavThresh&&val>0.5;
+    spctx.fillStyle=hot?'rgba(255,154,61,'+(0.4+0.5*val)+')':'rgba(62,232,212,'+(0.25+0.6*val)+')';
+    spctx.fillRect(i*bw,H-h,bw-1*dpr,h);
+  }
+}
+
+function updateTelemetry(){
+  var drive=viz.drive,rms=viz.rms;
+  var psi=Math.round(drive*230);
+  $('psiVal').textContent=psi;
+  $('psiBar').style.width=Math.min(100,drive/1.3*100)+'%';
+  var psiCell=$('psiCell');
+  psiCell.classList.toggle('hot',drive>0.7&&drive<=1.05);
+  psiCell.classList.toggle('crit',drive>1.05);
+  var db=20*Math.log10(rms+1e-5);
+  $('rmsVal').textContent=db<=-48?'-\u221E':db.toFixed(1);
+  $('rmsBar').style.width=Math.min(100,Math.max(0,(db+48)/48*100))+'%';
+  var cp=Math.round(1+params.viscosity*params.viscosity*3000);
+  $('cpVal').textContent=cp;
+  $('cpBar').style.width=(params.viscosity*100)+'%';
+  var calDev=0;for(var i=0;i<64;i++)calDev+=(1-viz.cal[i]);
+  calDev=calDev/64/0.018*100;
+  $('calVal').textContent=calDev.toFixed(1);
+  $('calBar').style.width=Math.min(100,calDev)+'%';
+  $('calCell').classList.toggle('hot',calDev>60);
+  var fs=$('flowState');
+  if(!powered){fs.textContent='\u2014 idle \u2014';fs.className='';}
+  else if(drive>1.05){fs.textContent='rupture';fs.className='rupt';}
+  else if(drive>0.62||viz.env<params.cavThresh){fs.textContent='turbulent';fs.className='turb';}
+  else{fs.textContent='laminar';fs.className='';}
+  $('clock').textContent=fmtClock();
+  $('loadRead').textContent=powered?(drive>1.05?'RUPTURE':'ACTIVE'):'IDLE';
+}
+
+function frame(){
+  drawManifold();drawScope();drawSpectrum();updateTelemetry();
+  requestAnimationFrame(frame);
+}
+frame();
+hint.classList.add('show');
+})();
+</script>
+</body>
+</html>
